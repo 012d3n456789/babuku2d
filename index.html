@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BABUKU - 2D Platformer Kucing Bengal</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+        }
+        body {
+            background-color: #181825;
+            color: #cdd6f4;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        #game-wrapper {
+            position: relative;
+            width: 980px;
+            max-width: 100vw;
+            background: #1e1e2e;
+            border: 3px solid #fab387;
+            border-radius: 12px;
+            box-shadow: 0 12px 35px rgba(0,0,0,0.7);
+            overflow: hidden;
+        }
+        header {
+            background: #11111b;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #313244;
+        }
+        header h1 {
+            font-size: 1.3rem;
+            color: #fab387;
+        }
+        .stats-bar {
+            display: flex;
+            gap: 14px;
+            align-items: center;
+            font-size: 0.85rem;
+        }
+        .bar-container {
+            width: 100px;
+            height: 12px;
+            background: #313244;
+            border-radius: 6px;
+            overflow: hidden;
+            border: 1px solid #45475a;
+        }
+        #stamina-fill {
+            width: 100%;
+            height: 100%;
+            background: #a6e3a1;
+            transition: width 0.1s;
+        }
+        #chaos-fill {
+            width: 0%;
+            height: 100%;
+            background: #f38ba8;
+            transition: width 0.2s;
+        }
+        #main-area {
+            display: flex;
+            height: 480px;
+        }
+        canvas {
+            background: #24273a;
+            display: block;
+            flex: 1;
+        }
+        #mission-panel {
+            width: 310px;
+            background: #181825;
+            border-left: 2px solid #313244;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow-y: auto;
+        }
+        #level-title {
+            color: #f9e2af;
+            font-size: 1.05rem;
+            margin-bottom: 4px;
+        }
+        #level-loc {
+            font-size: 0.8rem;
+            color: #89b4fa;
+            margin-bottom: 10px;
+        }
+        #sub-missions {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .mission-item {
+            background: #313244;
+            padding: 9px;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            line-height: 1.3;
+            border-left: 4px solid #fab387;
+        }
+        .mission-item.done {
+            background: #1e3a2f;
+            border-left-color: #a6e3a1;
+            text-decoration: line-through;
+            color: #a6adc8;
+        }
+        .controls-info {
+            font-size: 0.76rem;
+            background: #11111b;
+            padding: 9px;
+            border-radius: 8px;
+            color: #bac2de;
+            line-height: 1.5;
+        }
+        .controls-info b {
+            color: #f5c2e7;
+        }
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(17, 17, 27, 0.94);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 25px;
+            z-index: 10;
+        }
+        .hidden { display: none !important; }
+        .overlay h2 {
+            font-size: 1.9rem;
+            color: #fab387;
+            margin-bottom: 10px;
+        }
+        .overlay p {
+            max-width: 580px;
+            margin-bottom: 20px;
+            line-height: 1.6;
+            color: #cdd6f4;
+        }
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        button {
+            background: #fab387;
+            color: #11111b;
+            border: none;
+            padding: 10px 18px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.1s, background 0.2s;
+        }
+        button:hover {
+            background: #f5c2e7;
+            transform: scale(1.04);
+        }
+        button.secondary {
+            background: #313244;
+            color: #cdd6f4;
+        }
+        button.tutorial-btn {
+            background: #a6e3a1;
+            color: #11111b;
+        }
+        #toast {
+            position: absolute;
+            top: 58px;
+            left: 330px;
+            transform: translateX(-50%);
+            background: #f9e2af;
+            color: #11111b;
+            padding: 7px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.85rem;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            z-index: 5;
+        }
+        #mobile-controls {
+            display: none;
+            background: #11111b;
+            padding: 10px;
+            justify-content: space-between;
+            align-items: center;
+        }
+        @media (max-width: 850px) {
+            #main-area { flex-direction: column; height: auto; }
+            canvas { width: 100%; height: 320px; }
+            #mission-panel { width: 100%; border-left: none; border-top: 2px solid #313244; }
+            #mobile-controls { display: flex; }
+            #toast { left: 50%; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-wrapper">
+    <header>
+        <h1>🐾 BABUKU (2D Platformer)</h1>
+        <div class="stats-bar">
+            <span>⚡ Zoomies:</span>
+            <div class="bar-container"><div id="stamina-fill"></div></div>
+            <span>🔥 Kekacauan:</span>
+            <div class="bar-container"><div id="chaos-fill"></div></div>
+            <span id="secret-counter">🌟 Bulu Emas: 0/4</span>
+        </div>
+    </header>
+
+    <div id="toast">Meong!</div>
+
+    <div id="main-area">
+        <canvas id="gameCanvas" width="670" height="480"></canvas>
+        
+        <div id="mission-panel">
+            <div>
+                <div id="level-title">Level 0: Tutorial</div>
+                <div id="level-loc">📍 Ruang Latihan</div>
+                <ul id="sub-missions"></ul>
+            </div>
+
+            <div class="controls-info">
+                <b>Jalan Kiri/Kanan:</b> A / D atau ◀ / ▶<br>
+                <b>Lompat ke Perabot:</b> W / ▲<br>
+                <b>Cakar / Bikin Ulah:</b> Spasi<br>
+                <b>Meong Memelas:</b> E (Luluhkan Babuku)<br>
+                <b>Mode Zoomies:</b> Shift (Lari cepat)
+            </div>
+        </div>
+    </div>
+
+    <!-- Kontrol Sentuh untuk HP -->
+    <div id="mobile-controls">
+        <div>
+            <button ontouchstart="keys['ArrowLeft']=true" ontouchend="keys['ArrowLeft']=false" onmousedown="keys['ArrowLeft']=true" onmouseup="keys['ArrowLeft']=false">◀</button>
+            <button ontouchstart="keys['ArrowRight']=true" ontouchend="keys['ArrowRight']=false" onmousedown="keys['ArrowRight']=true" onmouseup="keys['ArrowRight']=false">▶</button>
+            <button ontouchstart="jump()" onmousedown="jump()">▲ Lompat</button>
+        </div>
+        <div>
+            <button onclick="triggerMeow()">🐱 Meong</button>
+            <button onclick="triggerScratch()">🐾 Cakar</button>
+        </div>
+    </div>
+
+    <!-- Layar Menu Awal -->
+    <div id="start-screen" class="overlay">
+        <h2>🐾 BABUKU: Kucing Bengal Jakarta</h2>
+        <p>Kamu adalah <b>Mochi</b>, kucing rumahan manis tapi tengil di perumahan klaster Jakarta. Lompati perabotan rumah, ganggu <b>Babuku</b> (Naya) beserta keluarganya, tetangga, hingga binatang sekitar tanpa tertangkap masuk kandang!</p>
+        <div class="btn-group">
+            <button class="tutorial-btn" onclick="startGame(0)">🎓 Mulai Tutorial (Opsional)</button>
+            <button onclick="startGame(1)">🚀 Langsung Level 1 (Skip Tutorial)</button>
+            <button class="secondary" onclick="openLevelSelect()">📋 Daftar Level & Hidden</button>
+        </div>
+    </div>
+
+    <!-- Layar Pilih Level -->
+    <div id="level-select-screen" class="overlay hidden">
+        <h2>Pilih Misi Kekacauan</h2>
+        <div id="level-buttons" class="btn-group" style="max-width: 780px; margin-bottom: 20px;"></div>
+        <button class="secondary" onclick="closeLevelSelect()">Kembali</button>
+    </div>
+
+    <!-- Layar Selesai Level -->
+    <div id="end-screen" class="overlay hidden">
+        <h2 id="end-title">Misi Berhasil!</h2>
+        <p id="end-desc">Babuku cuma bisa menghela napas pasrah.</p>
+        <div class="btn-group">
+            <button id="next-btn" onclick="nextLevel()">Lanjut Level Berikutnya</button>
+            <button class="secondary" onclick="restartLevel()">Ulangi Level</button>
+            <button class="secondary" onclick="openLevelSelect()">Daftar Level</button>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * DATABASE LEVEL 2D PLATFORMER
+ * Index 0 = Level 0 (Tutorial Opsional)
+ * Index 1 - 9 = 9 Level Utama
+ * Index 10 - 13 = 4 Hidden Levels
+ */
+const LEVELS = [
+    {
+        id: 0,
+        isTutorial: true,
+        title: "Level 0: Perkenalan & Tutorial",
+        location: "Teras Rumah Klaster (Latihan Dasar)",
+        bgColor: "#232634",
+        babu: { name: "Babuku (Naya - Santai)", speed: 1.1, color: "#f5c2e7" },
+        platforms: [
+            { x: 100, y: 360, w: 160, h: 16, label: "Sofa Teras" },
+            { x: 380, y: 290, w: 170, h: 16, label: "Meja Kopi" },
+            { x: 140, y: 200, w: 160, h: 16, label: "Rak Sepatu" }
+        ],
+        tasks: [
+            { id: 0, text: "1. Jalan ke kanan/kiri & lompat ke Sofa (W / ▲)", x: 180, y: 335, icon: "🛋️", done: false },
+            { id: 1, text: "2. Lompat ke Meja Kopi & tekan SPASI untuk mencakar", x: 460, y: 265, icon: "🧶", done: false },
+            { id: 2, text: "3. Tekan E untuk 'Meong Memelas' saat Babuku mendekat", x: 220, y: 175, icon: "😻", done: false },
+            { id: 3, text: "4. Selesaikan latihan dengan menyentuh mangkuk snack", x: 580, y: 415, icon: "🐟", done: false }
+        ],
+        secret: null
+    },
+    {
+        id: 1,
+        title: "Level 1: Drama Senin Pagi Babuku",
+        location: "Kamar Tidur Lantai 2 (Klaster Jatiwaringin)",
+        bgColor: "#2e294e",
+        babu: { name: "Babuku (Naya)", speed: 1.9, color: "#f38ba8" },
+        platforms: [
+            { x: 60, y: 350, w: 180, h: 16, label: "Kasur Queen" },
+            { x: 380, y: 320, w: 160, h: 16, label: "Meja Rias" },
+            { x: 180, y: 210, w: 170, h: 16, label: "Lemari Pakaian" },
+            { x: 460, y: 160, w: 150, h: 16, label: "Rak Tas" }
+        ],
+        tasks: [
+            { id: 0, text: "1. Jatuhkan botol serum skincare di atas Meja Rias", x: 460, y: 295, icon: "🧴", done: false },
+            { id: 1, text: "2. Duduki blazer krem yang baru disetrika di kasur", x: 140, y: 325, icon: "🧥", done: false },
+            { id: 2, text: "3. Cakar pintu kamar mandi di lantai bawah", x: 590, y: 415, icon: "🚪", done: false },
+            { id: 3, text: "4. Sembunyikan lanyard ID Card kantor di atas Lemari", x: 260, y: 185, icon: "🪪", done: false }
+        ],
+        secret: { x: 530, y: 135, found: false }
+    },
+    {
+        id: 2,
+        title: "Level 2: Perang Dapur & Meal Prep Ibu",
+        location: "Dapur & Ruang Makan Lantai 1",
+        bgColor: "#3b2f2f",
+        babu: { name: "Bu Dewi (Ibu Babuku)", speed: 2.1, color: "#fab387" },
+        platforms: [
+            { x: 70, y: 350, w: 170, h: 16, label: "Meja Makan Kaca" },
+            { x: 370, y: 330, w: 180, h: 16, label: "Kitchen Set" },
+            { x: 120, y: 200, w: 140, h: 16, label: "Atas Kulkas" },
+            { x: 420, y: 180, w: 160, h: 16, label: "Rak Piring" }
+        ],
+        tasks: [
+            { id: 0, text: "1. Tendang tutup Tupperware di dekat kolong kulkas", x: 90, y: 415, icon: "🥡", done: false },
+            { id: 1, text: "2. Curi ayam goreng lengkuas di Kitchen Set", x: 460, y: 305, icon: "🍗", done: false },
+            { id: 2, text: "3. Cetak jejak tepung di atas Meja Makan Kaca", x: 150, y: 325, icon: "🐾", done: false },
+            { id: 3, text: "4. Minum air dari gelas bekal di Atas Kulkas", x: 190, y: 175, icon: "🥤", done: false }
+        ],
+        secret: { x: 500, y: 155, found: false }
+    },
+    {
+        id: 3,
+        title: "Level 3: Teror Zoom Call & Skripsi",
+        location: "Ruang Keluarga",
+        bgColor: "#253237",
+        babu: { name: "Bima (Adik Babuku)", speed: 1.8, color: "#89b4fa" },
+        platforms: [
+            { x: 80, y: 350, w: 190, h: 16, label: "Meja Kerja Bima" },
+            { x: 390, y: 340, w: 180, h: 16, label: "Sofa Panjang" },
+            { x: 240, y: 215, w: 160, h: 16, label: "Rak Buku" }
+        ],
+        tasks: [
+            { id: 0, text: "1. Pamer bokong di depan webcam di Meja Kerja", x: 140, y: 325, icon: "💻", done: false },
+            { id: 1, text: "2. Injak keyboard & kirim chat ngawur ke dosen", x: 220, y: 325, icon: "⌨️", done: false },
+            { id: 2, text: "3. Matikan router Wi-Fi di atas Rak Buku", x: 320, y: 190, icon: "📡", done: false },
+            { id: 3, text: "4. Masukkan kaus kaki Bima ke litter box pojok", x: 600, y: 415, icon: "🧦", done: false }
+        ],
+        secret: null
+    },
+    {
+        id: 4,
+        title: "Level 4: Sengketa Tembok Klaster",
+        location: "Teras & Taman Tetangga Sebelah",
+        bgColor: "#233d2c",
+        babu: { name: "Pak Hendra (Tetangga)", speed: 2.3, color: "#a6e3a1" },
+        platforms: [
+            { x: 90, y: 350, w: 160, h: 16, label: "Pot Monstera" },
+            { x: 350, y: 310, w: 170, h: 16, label: "Tembok Pembatas" },
+            { x: 140, y: 190, w: 150, h: 16, label: "Gantungan Sangkar" }
+        ],
+        tasks: [
+            { id: 0, text: "1. Panjat & tatap tajam burung Murai Batu sampai stres", x: 210, y: 165, icon: "🐦", done: false },
+            { id: 1, text: "2. Gali & buang hajat di rumput gajah mini", x: 520, y: 415, icon: "💩", done: false },
+            { id: 2, text: "3. Dorong paket COD tetangga di balik Pot Monstera", x: 160, y: 325, icon: "📦", done: false },
+            { id: 3, text: "4. Senggol selot pagar di atas Tembok Pembatas", x: 430, y: 285, icon: "🔒", done: false }
+        ],
+        secret: { x: 440, y: 240, found: false }
+    },
+    {
+        id: 5,
+        title: "Level 5: Kudeta Penghuni Akuarium",
+        location: "Ruang Tamu & Tangga",
+        bgColor: "#1d3557",
+        babu: { name: "Boba (Anjing Poodle)", speed: 2.5, color: "#f9e2af" },
+        platforms: [
+            { x: 80, y: 355, w: 170, h: 16, label: "Meja Akuarium" },
+            { x: 360, y: 330, w: 180, h: 16, label: "Anak Tangga 1" },
+            { x: 450, y: 210, w: 160, h: 16, label: "Bordes Tangga" }
+        ],
+        tasks: [
+            { id: 0, text: "1. Pancing Boba menggonggong dari atas Bordes Tangga", x: 530, y: 185, icon: "🐕", done: false },
+            { id: 1, text: "2. Rebut & tiduri kasur empuk milik Boba di lantai", x: 300, y: 415, icon: "🛏️", done: false },
+            { id: 2, text: "3. Ketuk kaca akuarium ikan Channa mahal", x: 160, y: 330, icon: "🐟", done: false },
+            { id: 3, text: "4. Tumpahkan botol pelet ikan di Anak Tangga", x: 430, y: 305, icon: "🥫", done: false }
+        ],
+        secret: null
+    },
+    {
+        id: 6,
+        title: "Level 6: Preman Gang & Kurir Paket",
+        location: "Jalanan Klaster & Gerobak Sayur",
+        bgColor: "#3d342b",
+        babu: { name: "Si Oyen (Kucing Garong)", speed: 2.6, color: "#fe640b" },
+        platforms: [
+            { x: 90, y: 340, w: 170, h: 16, label: "Gerobak Sayur" },
+            { x: 370, y: 310, w: 180, h: 16, label: "Kap Mobil Parkir" },
+            { x: 200, y: 185, w: 180, h: 16, label: "Atap Kanopi" }
+        ],
+        tasks: [
+            { id: 0, text: "1. Menang duel tatap lawan Si Oyen di Atap Kanopi", x: 290, y: 160, icon: "😼", done: false },
+            { id: 1, text: "2. Halangi kamera kurir paket di dekat motor", x: 550, y: 415, icon: "🛵", done: false },
+            { id: 2, text: "3. Curi tahu putih dari atas Gerobak Sayur", x: 170, y: 315, icon: "🥬", done: false },
+            { id: 3, text: "4. Tangkap kecoak terbang di atas Kap Mobil", x: 460, y: 285, icon: "🪳", done: false }
+        ],
+        secret: null
+    },
+    {
+        id: 7,
+        title: "Level 7: Kekacauan Pos Kamling & Nasgor",
+        location: "Gerbang Klaster & Pos Satpam",
+        bgColor: "#1a1b26",
+        babu: { name: "Pak Satpam Klaster", speed: 2.2, color: "#7aa2f7" },
+        platforms: [
+            { x: 80, y: 345, w: 170, h: 16, label: "Gerobak Nasgor" },
+            { x: 360, y: 335, w: 190, h: 16, label: "Bangku Pos Ronda" },
+            { x: 230, y: 200, w: 160, h: 16, label: "Atap Pos Satpam" }
+        ],
+        tasks: [
+            { id: 0, text: "1. Hipnotis Abang Nasgor demi suwiran ayam", x: 160, y: 320, icon: "🍳", done: false },
+            { id: 1, text: "2. Acak-acak papan catur di Bangku Pos Ronda", x: 450, y: 310, icon: "♟️", done: false },
+            { id: 2, text: "3. Bunyikan kentongan di Atap Pos Satpam", x: 310, y: 175, icon: "🔔", done: false },
+            { id: 3, text: "4. Seret sandal jepit bapak ronda di dekat gerbang", x: 580, y: 415, icon: "🩴", done: false }
+        ],
+        secret: null
+    },
+    {
+        id: 8,
+        title: "Level 8: Operasi Pet Shop & Grooming",
+        location: "Ruko Pet Care Jalan Raya",
+        bgColor: "#2b2d42",
+        babu: { name: "Dokter Hewan & Groomer", speed: 2.7, color: "#94e2d5" },
+        platforms: [
+            { x: 80, y: 345, w: 170, h: 16, label: "Meja Periksa" },
+            { x: 370, y: 320, w: 180, h: 16, label: "Tumpukan Kandang" },
+            { x: 180, y: 190, w: 180, h: 16, label: "Rak Wet Food" }
+        ],
+        tasks: [
+            { id: 0, text: "1. Bobol kunci pet cargo di atas Meja Periksa", x: 160, y: 320, icon: "🧳", done: false },
+            { id: 1, text: "2. Buka Tumpukan Kandang untuk pembebasan massal", x: 460, y: 295, icon: "🐈", done: false },
+            { id: 2, text: "3. Robek kemasan makanan di Rak Wet Food", x: 270, y: 165, icon: "🍖", done: false },
+            { id: 3, text: "4. Bersembunyi di tote bag pengunjung dekat pintu", x: 570, y: 415, icon: "👜", done: false }
+        ],
+        secret: null
+    },
+    {
+        id: 9,
+        title: "Level 9: Tragedi Arisan & Syukuran",
+        location: "Seluruh Area Rumah Babuku",
+        bgColor: "#3c1642",
+        babu: { name: "Tante Cerewet", speed: 2.8, color: "#f5c2e7" },
+        platforms: [
+            { x: 80, y: 350, w: 180, h: 16, label: "Meja Prasmanan" },
+            { x: 380, y: 330, w: 180, h: 16, label: "Sofa Tamu VIP" },
+            { x: 210, y: 195, w: 180, h: 16, label: "Balkon Lantai 2" }
+        ],
+        tasks: [
+            { id: 0, text: "1. Cetak jejak kaki di puding Meja Prasmanan", x: 170, y: 325, icon: "🍮", done: false },
+            { id: 1, text: "2. Acak-acak sepatu tamu di dekat pintu teras", x: 580, y: 415, icon: "👠", done: false },
+            { id: 2, text: "3. Kejar cicak di Balkon Lantai 2 hingga foto jatuh", x: 300, y: 170, icon: "🦎", done: false },
+            { id: 3, text: "4. Lompat ke pangkuan Tante di Sofa Tamu VIP", x: 470, y: 305, icon: "☕", done: false }
+        ],
+        secret: { x: 300, y: 120, found: false }
+    },
+    // 4 HIDDEN LEVELS
+    {
+        id: 10,
+        isHidden: true,
+        title: "HIDDEN 1: Halusinasi Akar Kucing",
+        location: "Dimensi Neon Jakarta 90-an",
+        bgColor: "#120458",
+        babu: { name: "Sapu Lidi Terbang", speed: 2.9, color: "#ff007f" },
+        platforms: [
+            { x: 100, y: 340, w: 160, h: 16, label: "Awan Catnip" },
+            { x: 380, y: 290, w: 160, h: 16, label: "Kabel Listrik" },
+            { x: 200, y: 170, w: 160, h: 16, label: "Atap Bajai Terbang" }
+        ],
+        tasks: [
+            { id: 0, text: "1. Kunyah tanaman anting-anting di bawah", x: 130, y: 415, icon: "🌿", done: false },
+            { id: 1, text: "2. Tendang bayangan Vacuum Cleaner di Awan Catnip", x: 180, y: 315, icon: "🧹", done: false },
+            { id: 2, text: "3. Berjalan di atas Kabel Listrik melayang", x: 460, y: 265, icon: "⚡", done: false },
+            { id: 3, text: "4. Tangkap ikan bercahaya di Atap Bajai", x: 280, y: 145, icon: "🐠", done: false }
+        ],
+        secret: null
+    },
+    {
+        id: 11,
+        isHidden: true,
+        title: "HIDDEN 2: Gudang Sortir Paket",
+        location: "Hub Ekspedisi Pinggiran Jakarta",
+        bgColor: "#2c2a29",
+        babu: { name: "Mandor Gudang", speed: 2.6, color: "#e67e22" },
+        platforms: [
+            { x: 80, y: 345, w: 190, h: 16, label: "Conveyor Belt 1" },
+            { x: 370, y: 295, w: 190, h: 16, label: "Tumpukan Kardus" },
+            { x: 180, y: 180, w: 170, h: 16, label: "Rak Sortir Atas" }
+        ],
+        tasks: [
+            { id: 0, text: "1. Robek lakban kardus di Conveyor Belt", x: 170, y: 320, icon: "📦", done: false },
+            { id: 1, text: "2. Panjat Tumpukan Kardus raksasa", x: 460, y: 270, icon: "🏭", done: false },
+            { id: 2, text: "3. Tukar stiker resi di Rak Sortir Atas", x: 265, y: 155, icon: "🏷️", done: false },
+            { id: 3, text: "4. Masuk ke bagasi mobil kurir di bawah", x: 560, y: 415, icon: "🚚", done: false }
+        ],
+        secret: null
+    },
+    {
+        id: 12,
+        isHidden: true,
+        title: "HIDDEN 3: Kontes Kucing Agustusan",
+        location: "Lapangan RT Kompleks",
+        bgColor: "#4a0e0e",
+        babu: { name: "Ketua Panitia PKK", speed: 2.5, color: "#ffffff" },
+        platforms: [
+            { x: 100, y: 345, w: 180, h: 16, label: "Panggung Lomba" },
+            { x: 380, y: 300, w: 170, h: 16, label: "Tali Kerupuk" },
+            { x: 220, y: 185, w: 160, h: 16, label: "Meja Piala" }
+        ],
+        tasks: [
+            { id: 0, text: "1. Lepas baju adat mini di Panggung Lomba", x: 190, y: 320, icon: "👘", done: false },
+            { id: 1, text: "2. Senggol Tali Kerupuk yang menggantung", x: 465, y: 275, icon: "🍘", done: false },
+            { id: 2, text: "3. Gulingkan piala juara di Meja Piala", x: 300, y: 160, icon: "🏆", done: false },
+            { id: 3, text: "4. Kabur ke balik tenda panitia di bawah", x: 560, y: 415, icon: "🎪", done: false }
+        ],
+        secret: null
+    },
+    {
+        id: 13,
+        isHidden: true,
+        title: "HIDDEN 4: Duel Maut Robot Vacuum",
+        location: "Ruang Tamu Minimalis",
+        bgColor: "#1b263b",
+        babu: { name: "RoboVac AI v9.0", speed: 3.1, color: "#00f5d4" },
+        platforms: [
+            { x: 90, y: 345, w: 170, h: 16, label: "Sofa Aman" },
+            { x: 380, y: 345, w: 170, h: 16, label: "Meja TV" },
+            { x: 235, y: 215, w: 170, h: 16, label: "Rak Gantung" }
+        ],
+        tasks: [
+            { id: 0, text: "1. Jatuhkan kabel charger dari Sofa Aman", x: 175, y: 320, icon: "🔌", done: false },
+            { id: 1, text: "2. Tumpahkan gelas air dari atas Meja TV", x: 465, y: 320, icon: "💧", done: false },
+            { id: 2, text: "3. Jatuhkan mainan tulang dari Rak Gantung", x: 320, y: 190, icon: "🦴", done: false },
+            { id: 3, text: "4. Tekan tombol power darurat di pojok lantai", x: 580, y: 415, icon: "🛑", done: false }
+        ],
+        secret: null
+    }
+];
+
+/**
+ * ENGINE 2D PLATFORMER
+ */
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+const GRAVITY = 0.55;
+const FLOOR_Y = 440;
+
+let currentLevelIdx = 0;
+let gameRunning = false;
+let keys = {};
+let goldenFurs = 0;
+
+// Karakter Utama: Mochi
+const mochi = {
+    x: 60,
+    y: 380,
+    vx: 0,
+    vy: 0,
+    radius: 15,
+    speed: 3.6,
+    jumpPower: -11.8,
+    onGround: false,
+    stamina: 100,
+    meowCooldown: 0
+};
+
+// Target Babuku (Pengejar)
+const babu = {
+    x: 560,
+    y: 418,
+    vy: 0,
+    radius: 20,
+    speed: 2.0,
+    stunTimer: 0,
+    name: "Babuku",
+    color: "#f38ba8"
+};
+
+window.addEventListener("keydown", e => {
+    keys[e.key] = true;
+    if ((e.key === "ArrowUp" || e.key === "w" || e.key === "W") && gameRunning) {
+        jump();
+    }
+    if (e.code === "Space" && gameRunning) {
+        e.preventDefault();
+        triggerScratch();
+    }
+    if ((e.key === "e" || e.key === "E") && gameRunning) {
+        triggerMeow();
+    }
+});
+window.addEventListener("keyup", e => keys[e.key] = false);
+
+function jump() {
+    if (mochi.onGround) {
+        mochi.vy = mochi.jumpPower;
+        mochi.onGround = false;
+    }
+}
+
+function showToast(msg) {
+    const toast = document.getElementById("toast");
+    toast.textContent = msg;
+    toast.style.opacity = 1;
+    setTimeout(() => { toast.style.opacity = 0; }, 1900);
+}
+
+function startGame(idx) {
+    currentLevelIdx = idx;
+    const lvl = LEVELS[idx];
+    
+    lvl.tasks.forEach(t => t.done = false);
+    if (lvl.secret) lvl.secret.found = false;
+
+    mochi.x = 60;
+    mochi.y = FLOOR_Y - mochi.radius;
+    mochi.vx = 0;
+    mochi.vy = 0;
+    mochi.onGround = true;
+    mochi.stamina = 100;
+
+    babu.x = 580;
+    babu.y = FLOOR_Y - babu.radius;
+    babu.vy = 0;
+    babu.speed = lvl.babu.speed;
+    babu.name = lvl.babu.name;
+    babu.color = lvl.babu.color;
+    babu.stunTimer = 0;
+
+    document.getElementById("level-title").textContent = lvl.title;
+    document.getElementById("level-loc").textContent = "📍 " + lvl.location;
+    updateMissionUI();
+
+    document.getElementById("start-screen").classList.add("hidden");
+    document.getElementById("level-select-screen").classList.add("hidden");
+    document.getElementById("end-screen").classList.add("hidden");
+
+    gameRunning = true;
+    requestAnimationFrame(gameLoop);
+}
+
+function updateMissionUI() {
+    const lvl = LEVELS[currentLevelIdx];
+    const list = document.getElementById("sub-missions");
+    list.innerHTML = "";
+    let doneCount = 0;
+
+    lvl.tasks.forEach(t => {
+        if (t.done) doneCount++;
+        const li = document.createElement("li");
+        li.className = "mission-item" + (t.done ? " done" : "");
+        li.textContent = `${t.icon} ${t.text}`;
+        list.appendChild(li);
+    });
+
+    const pct = (doneCount / lvl.tasks.length) * 100;
+    document.getElementById("chaos-fill").style.width = pct + "%";
+}
+
+function triggerMeow() {
+    if (mochi.meowCooldown > 0) {
+        showToast("Tunggu sebentar sebelum mengeong lagi!");
+        return;
+    }
+    mochi.meowCooldown = 160;
+    const dist = Math.hypot(mochi.x - babu.x, mochi.y - babu.y);
+    if (dist < 260) {
+        babu.stunTimer = 160; // Babuku terdiam terpesona
+        showToast(`"Meooong~" ${babu.name} luluh melihat wajah polosmu!`);
+    } else {
+        showToast("Meong! (Terlalu jauh dari target)");
+    }
+}
+
+function triggerScratch() {
+    const lvl = LEVELS[currentLevelIdx];
+    let hitSomething = false;
+
+    lvl.tasks.forEach(t => {
+        if (!t.done) {
+            const dist = Math.hypot(mochi.x - t.x, mochi.y - t.y);
+            if (dist < 46) {
+                t.done = true;
+                hitSomething = true;
+                showToast(lvl.isTutorial ? "Bagus! Lanjut langkah berikutnya!" : "Sukses bikin ulah! 🔥");
+            }
+        }
+    });
+
+    if (lvl.secret && !lvl.secret.found) {
+        const sDist = Math.hypot(mochi.x - lvl.secret.x, mochi.y - lvl.secret.y);
+        if (sDist < 42) {
+            lvl.secret.found = true;
+            goldenFurs++;
+            document.getElementById("secret-counter").textContent = `🌟 Bulu Emas: ${goldenFurs}/4`;
+            showToast("🌟 Bulu Emas ditemukan!");
+        }
+    }
+
+    if (hitSomething) {
+        updateMissionUI();
+        if (lvl.tasks.every(t => t.done)) {
+            finishLevel(true);
+        }
+    }
+}
+
+function finishLevel(win) {
+    gameRunning = false;
+    const endScreen = document.getElementById("end-screen");
+    const endTitle = document.getElementById("end-title");
+    const endDesc = document.getElementById("end-desc");
+    const nextBtn = document.getElementById("next-btn");
+    const lvl = LEVELS[currentLevelIdx];
+
+    endScreen.classList.remove("hidden");
+
+    if (win) {
+        if (lvl.isTutorial) {
+            endTitle.textContent = "🎓 Tutorial Selesai!";
+            endTitle.style.color = "#a6e3a1";
+            endDesc.textContent = "Kamu sudah menguasai teknik melompat, mencakar perabot, dan mengeong memelas. Saatnya mulai merepotkan Babuku di Level 1!";
+            nextBtn.textContent = "Mulai Level 1";
+            nextBtn.classList.remove("hidden");
+        } else {
+            endTitle.textContent = "🎉 Kekacauan Sempurna!";
+            endTitle.style.color = "#a6e3a1";
+            nextBtn.textContent = "Lanjut Level Berikutnya";
+            if (currentLevelIdx === 9) {
+                endDesc.textContent = "Semua 9 Level Utama selesai! Babuku duduk lelah di sofa sambil mengelusmu: 'Untung kamu lucu, kalau nggak udah aku jadiin rengginang.'";
+                nextBtn.classList.add("hidden");
+            } else {
+                endDesc.textContent = `${babu.name} cuma bisa menghela napas pasrah melihat kelakuanmu.`;
+                nextBtn.classList.remove("hidden");
+            }
+        }
+    } else {
+        endTitle.textContent = "😿 Tertangkap Masuk Kandang!";
+        endTitle.style.color = "#f38ba8";
+        endDesc.textContent = `${babu.name} berhasil menangkapmu. Ingat, lompatlah ke atas perabot yang tinggi untuk menghindar!`;
+        nextBtn.classList.add("hidden");
+    }
+}
+
+function nextLevel() {
+    if (currentLevelIdx + 1 < LEVELS.length) {
+        startGame(currentLevelIdx + 1);
+    }
+}
+
+function restartLevel() {
+    startGame(currentLevelIdx);
+}
+
+function openLevelSelect() {
+    gameRunning = false;
+    document.getElementById("start-screen").classList.add("hidden");
+    document.getElementById("end-screen").classList.add("hidden");
+    const screen = document.getElementById("level-select-screen");
+    const container = document.getElementById("level-buttons");
+    container.innerHTML = "";
+
+    LEVELS.forEach((lvl, index) => {
+        const btn = document.createElement("button");
+        btn.style.fontSize = "0.82rem";
+        btn.style.padding = "8px 12px";
+        if (lvl.isTutorial) {
+            btn.style.background = "#a6e3a1";
+            btn.textContent = "🎓 Level 0 (Tutorial)";
+        } else if (lvl.isHidden) {
+            btn.style.background = "#cba6f7";
+            btn.textContent = `🌟 ${lvl.title.split(":")[0]}`;
+        } else {
+            btn.textContent = `Level ${lvl.id}`;
+        }
+        btn.onclick = () => startGame(index);
+        container.appendChild(btn);
+    });
+
+    screen.classList.remove("hidden");
+}
+
+function closeLevelSelect() {
+    document.getElementById("level-select-screen").classList.add("hidden");
+    document.getElementById("start-screen").classList.remove("hidden");
+}
+
+function update() {
+    const lvl = LEVELS[currentLevelIdx];
+
+    // Kecepatan & Stamina Zoomies
+    let moveSpeed = mochi.speed;
+    const isZooming = (keys["Shift"] && mochi.stamina > 5);
+    if (isZooming) {
+        moveSpeed = 5.8;
+        mochi.stamina = Math.max(0, mochi.stamina - 0.8);
+    } else {
+        mochi.stamina = Math.min(100, mochi.stamina + 0.35);
+    }
+    document.getElementById("stamina-fill").style.width = mochi.stamina + "%";
+
+    if (mochi.meowCooldown > 0) mochi.meowCooldown--;
+
+    // Gerak Horizontal Mochi
+    mochi.vx = 0;
+    if (keys["ArrowLeft"] || keys["a"] || keys["A"]) mochi.vx = -moveSpeed;
+    if (keys["ArrowRight"] || keys["d"] || keys["D"]) mochi.vx = moveSpeed;
+
+    const prevBottom = mochi.y + mochi.radius;
+    mochi.x += mochi.vx;
+    mochi.vy += GRAVITY;
+    mochi.y += mochi.vy;
+    mochi.onGround = false;
+
+    // Batas Layar Kiri & Kanan
+    mochi.x = Math.max(20, Math.min(canvas.width - 20, mochi.x));
+
+    // Deteksi Pijakan Platform (One-way platform dari atas)
+    if (mochi.vy >= 0) {
+        lvl.platforms.forEach(p => {
+            if (mochi.x >= p.x && mochi.x <= p.x + p.w) {
+                if (prevBottom <= p.y + 6 && mochi.y + mochi.radius >= p.y) {
+                    mochi.y = p.y - mochi.radius;
+                    mochi.vy = 0;
+                    mochi.onGround = true;
+                }
+            }
+        });
+    }
+
+    // Deteksi Lantai Dasar
+    if (mochi.y + mochi.radius >= FLOOR_Y) {
+        mochi.y = FLOOR_Y - mochi.radius;
+        mochi.vy = 0;
+        mochi.onGround = true;
+    }
+
+    // AI Pengejar (Babuku bergerak di lantai & bisa melompat ringan jika target di atas)
+    if (babu.stunTimer > 0) {
+        babu.stunTimer--;
+    } else {
+        const dx = mochi.x - babu.x;
+        if (Math.abs(dx) > 4) {
+            babu.x += Math.sign(dx) * babu.speed;
+        }
+        // Babuku melompat kecil jika Mochi ada di platform agak tinggi & dekat
+        if (!lvl.isTutorial && mochi.y < babu.y - 60 && Math.abs(dx) < 90 && babu.y >= FLOOR_Y - babu.radius) {
+            babu.vy = -8.5;
+        }
+        babu.vy += GRAVITY;
+        babu.y += babu.vy;
+        if (babu.y + babu.radius >= FLOOR_Y) {
+            babu.y = FLOOR_Y - babu.radius;
+            babu.vy = 0;
+        }
+
+        // Cek Tertangkap (di tutorial tidak akan game over)
+        const dist = Math.hypot(mochi.x - babu.x, mochi.y - babu.y);
+        if (!lvl.isTutorial && dist < mochi.radius + babu.radius - 4) {
+            finishLevel(false);
+        }
+    }
+}
+
+function draw() {
+    const lvl = LEVELS[currentLevelIdx];
+    
+    // Latar Belakang Dinding
+    ctx.fillStyle = lvl.bgColor;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Lantai Rumah / Jalan
+    ctx.fillStyle = "#11111b";
+    ctx.fillRect(0, FLOOR_Y, canvas.width, canvas.height - FLOOR_Y);
+    ctx.strokeStyle = "#45475a";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, FLOOR_Y); ctx.lineTo(canvas.width, FLOOR_Y); ctx.stroke();
+
+    // Gambar Platform (Perabotan)
+    lvl.platforms.forEach(p => {
+        ctx.fillStyle = "#585b70";
+        ctx.beginPath();
+        ctx.roundRect(p.x, p.y, p.w, p.h, 6);
+        ctx.fill();
+        ctx.strokeStyle = "#a6adc8";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.fillStyle = "#cdd6f4";
+        ctx.font = "11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(p.label, p.x + p.w / 2, p.y + 28);
+    });
+
+    // Gambar Bulu Emas
+    if (lvl.secret && !lvl.secret.found) {
+        ctx.font = "22px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText("🌟", lvl.secret.x, lvl.secret.y + 8);
+    }
+
+    // Gambar Objek Misi
+    lvl.tasks.forEach(t => {
+        ctx.beginPath();
+        ctx.arc(t.x, t.y, 19, 0, Math.PI * 2);
+        ctx.fillStyle = t.done ? "rgba(166, 227, 161, 0.25)" : "rgba(249, 226, 175, 0.25)";
+        ctx.fill();
+        ctx.strokeStyle = t.done ? "#a6e3a1" : "#f9e2af";
+        ctx.stroke();
+
+        ctx.font = "20px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText(t.done ? "✅" : t.icon, t.x, t.y + 7);
+    });
+
+    // Gambar Babuku (Target Pengejar)
+    ctx.beginPath();
+    ctx.arc(babu.x, babu.y, babu.radius, 0, Math.PI * 2);
+    ctx.fillStyle = babu.color;
+    ctx.fill();
+    ctx.font = "22px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText(babu.stunTimer > 0 ? "😍" : "😠", babu.x, babu.y + 8);
+    
+    ctx.font = "bold 11px sans-serif";
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(babu.name, babu.x, babu.y - 26);
+
+    // Gambar Mochi (Kucing)
+    ctx.beginPath();
+    ctx.arc(mochi.x, mochi.y, mochi.radius, 0, Math.PI * 2);
+    ctx.fillStyle = "#fab387";
+    ctx.fill();
+    ctx.font = "21px Arial";
+    ctx.fillText("🐱", mochi.x, mochi.y + 7);
+}
+
+function gameLoop() {
+    if (!gameRunning) return;
+    update();
+    draw();
+    requestAnimationFrame(gameLoop);
+}
+</script>
+</body>
+</html>
